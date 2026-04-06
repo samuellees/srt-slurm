@@ -1,0 +1,74 @@
+All sa-bench deps already available — skipping venv setup
+SA-Bench Config: endpoint=http://localhost:8000; isl=1024; osl=1024; concurrencies=256; req_rate=inf; model=deepseek-ai/DeepSeek-V3-0324
+Verifying endpoint...
+{"id":"chatcmpl-5032b97e-a2e4-44c7-8483-82b9e8a396e1","choices":[{"index":0,"message":{"content":"Hello! How can I assist you today?","role":"assistant","reasoning_content":null},"finish_reason":"leng
+Namespace(backend='dynamo', base_url=None, host='localhost', port=8000, endpoint='/v1/completions', dataset=None, dataset_name='random', dataset_path=None, max_concurrency=256, model='deepseek-ai/DeepSeek-V3-0324', tokenizer='/model', best_of=1, use_beam_search=False, num_prompts=256, logprobs=None, request_rate=250.0, burstiness=1.0, seed=0, trust_remote_code=True, disable_tqdm=True, profile=False, save_result=False, metadata=None, result_dir=None, result_filename=None, ignore_eos=True, percentile_metrics='ttft,tpot,itl,e2el', metric_percentiles='99', goodput=None, sonnet_input_len=550, sonnet_output_len=150, sonnet_prefix_len=200, sharegpt_output_len=None, random_input_len=1024, random_output_len=1024, random_range_ratio=1.0, random_prefix_len=0, use_chat_template=False, hf_subset=None, hf_split=None, hf_output_len=None, tokenizer_mode='auto', served_model_name=None, lora_modules=None)
+Starting initial single prompt test run...
+Initial test run completed. Starting main benchmark run...
+Traffic request rate: 250.0
+Burstiness factor: 1.0 (Poisson process)
+Maximum request concurrency: 256
+============ Serving Benchmark Result ============
+Successful requests:                     256       
+Benchmark duration (s):                  47.68     
+Total input tokens:                      262144    
+Total generated tokens:                  262144    
+Request throughput (req/s):              5.37      
+Output token throughput (tok/s):         5497.76   
+Total Token throughput (tok/s):          10995.52  
+---------------Time to First Token----------------
+Mean TTFT (ms):                          8942.75   
+Median TTFT (ms):                        8859.30   
+P99 TTFT (ms):                           17888.98  
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          37.26     
+Median TPOT (ms):                        37.32     
+P99 TPOT (ms):                           42.50     
+---------------Inter-token Latency----------------
+Mean ITL (ms):                           1815.14   
+Median ITL (ms):                         1387.85   
+P99 ITL (ms):                            14391.52  
+----------------End-to-end Latency----------------
+Mean E2EL (ms):                          47060.62  
+Median E2EL (ms):                        47064.57  
+P99 E2EL (ms):                           47637.48  
+==================================================
+Running benchmark with concurrency: 256
+2026-04-05 08:42:06
++ python3 -u /srtctl-benchmarks/sa-bench/benchmark_serving.py --model deepseek-ai/DeepSeek-V3-0324 --tokenizer /model --host localhost --port 8000 --backend dynamo --endpoint /v1/completions --disable-tqdm --dataset-name random --num-prompts 2560 --random-input-len 1024 --random-output-len 1024 --random-range-ratio 1.0 --ignore-eos --request-rate inf --percentile-metrics ttft,tpot,itl,e2el --max-concurrency 256 --trust-remote-code --use-chat-template --save-result --result-dir /logs/sa-bench_isl_1024_osl_1024 --result-filename results_concurrency_256_gpus_8.json
+Namespace(backend='dynamo', base_url=None, host='localhost', port=8000, endpoint='/v1/completions', dataset=None, dataset_name='random', dataset_path=None, max_concurrency=256, model='deepseek-ai/DeepSeek-V3-0324', tokenizer='/model', best_of=1, use_beam_search=False, num_prompts=2560, logprobs=None, request_rate=inf, burstiness=1.0, seed=0, trust_remote_code=True, disable_tqdm=True, profile=False, save_result=True, metadata=None, result_dir='/logs/sa-bench_isl_1024_osl_1024', result_filename='results_concurrency_256_gpus_8.json', ignore_eos=True, percentile_metrics='ttft,tpot,itl,e2el', metric_percentiles='99', goodput=None, sonnet_input_len=550, sonnet_output_len=150, sonnet_prefix_len=200, sharegpt_output_len=None, random_input_len=1024, random_output_len=1024, random_range_ratio=1.0, random_prefix_len=0, use_chat_template=True, hf_subset=None, hf_split=None, hf_output_len=None, tokenizer_mode='auto', served_model_name=None, lora_modules=None)
+Starting initial single prompt test run...
+Initial test run completed. Starting main benchmark run...
+Traffic request rate: inf
+Burstiness factor: 1.0 (Poisson process)
+Maximum request concurrency: 256
+============ Serving Benchmark Result ============
+Successful requests:                     2560      
+Benchmark duration (s):                  397.85    
+Total input tokens:                      2621440   
+Total generated tokens:                  2621440   
+Request throughput (req/s):              6.43      
+Output token throughput (tok/s):         6589.09   
+Total Token throughput (tok/s):          13178.19  
+---------------Time to First Token----------------
+Mean TTFT (ms):                          5865.40   
+Median TTFT (ms):                        5891.94   
+P99 TTFT (ms):                           10965.33  
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          33.11     
+Median TPOT (ms):                        33.15     
+P99 TPOT (ms):                           38.24     
+---------------Inter-token Latency----------------
+Mean ITL (ms):                           1613.17   
+Median ITL (ms):                         1407.06   
+P99 ITL (ms):                            9594.69   
+----------------End-to-end Latency----------------
+Mean E2EL (ms):                          39741.89  
+Median E2EL (ms):                        39692.49  
+P99 E2EL (ms):                           40187.91  
+==================================================
++ set +x
+2026-04-05 08:49:16
+Completed benchmark with concurrency: 256
+-----------------------------------------
+SA-Bench complete. Results in /logs/sa-bench_isl_1024_osl_1024

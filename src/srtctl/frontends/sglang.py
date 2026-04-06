@@ -58,6 +58,14 @@ class SGLangFrontend:
                 result.extend([f"--{key}", str(value)])
         return result
 
+    def _build_preamble(self, config: Any) -> str | None:
+        """Build bash preamble for sglang router processes.
+
+        Router only needs sglang-router installed — skip the full setup_script
+        (DeepEP compilation, sglang reinstall, etc.) which is for P/D workers.
+        """
+        return "python -c 'import sglang_router' 2>/dev/null || pip install sglang-router 2>&1"
+
     def start_frontends(
         self,
         topology: Any,  # FrontendTopology
@@ -147,6 +155,7 @@ class SGLangFrontend:
                 container_image=str(runtime.container_image),
                 container_mounts=runtime.container_mounts,
                 env_to_set=env_to_set if env_to_set else None,
+                bash_preamble=self._build_preamble(config),
             )
 
             processes.append(

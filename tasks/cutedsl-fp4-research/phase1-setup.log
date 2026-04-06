@@ -1,0 +1,72 @@
++ echo '=== Step 1: Fix cutlass (remove old nvidia-cutlass) ==='
+=== Step 1: Fix cutlass (remove old nvidia-cutlass) ===
++ pip uninstall -y nvidia-cutlass
+WARNING: Skipping nvidia-cutlass as it is not installed.
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++ rm -rf '/root/.local/lib/python3.12/site-packages/cutlass*' '/root/.local/lib/python3.12/site-packages/nvidia_cutlass*'
++ echo '=== Step 2: Rebuild DeepEP with kNumMaxTopK=16 ==='
+=== Step 2: Rebuild DeepEP with kNumMaxTopK=16 ===
++ DEEPEP_SRC=/sgl-workspace/DeepEP
++ cd /sgl-workspace/DeepEP
+++ find /usr/local -name nvshmem -type d -not -path '*/flashinfer*'
+++ head -1
++ NVSHMEM_DIR=/usr/local/lib/python3.12/dist-packages/nvidia/nvshmem
++ echo NVSHMEM_DIR=/usr/local/lib/python3.12/dist-packages/nvidia/nvshmem
+NVSHMEM_DIR=/usr/local/lib/python3.12/dist-packages/nvidia/nvshmem
++ NVSHMEM_LIB=/usr/local/lib/python3.12/dist-packages/nvidia/nvshmem/lib
++ '[' '!' -f /usr/local/lib/python3.12/dist-packages/nvidia/nvshmem/lib/libnvshmem_host.so ']'
++ '[' -f /usr/local/lib/python3.12/dist-packages/nvidia/nvshmem/lib/libnvshmem_host.so.3 ']'
++ echo 'Creating missing nvshmem symlinks...'
+Creating missing nvshmem symlinks...
++ ln -sf libnvshmem_host.so.3 /usr/local/lib/python3.12/dist-packages/nvidia/nvshmem/lib/libnvshmem_host.so
++ echo 'Before patch:'
+Before patch:
++ grep kNumMaxTop csrc/kernels/internode_ll.cu
++ head -5
+    constexpr int kNumMaxTopK = 9;
+    EP_HOST_ASSERT(kNumMaxTopK + 1 <= num_warp_groups * num_warps_per_group);
+    EP_HOST_ASSERT(num_topk <= kNumMaxTopK);
+template <bool kUseLogFMT, int kHidden, int kNumMaxTopk, int kNumMaxUnrolls>
+        EP_STATIC_ASSERT(kNumMaxTopk <= 32, "Invalid number of topks");
++ sed -i 's/kNumMaxTopK[[:space:]]*=[[:space:]]*[0-9][0-9]*/kNumMaxTopK = 16/g' csrc/kernels/internode_ll.cu
++ sed -i 's/kNumMaxTopk[[:space:]]*=[[:space:]]*[0-9][0-9]*/kNumMaxTopk = 16/g' csrc/kernels/internode_ll.cu
++ echo 'After patch:'
+After patch:
++ grep kNumMaxTop csrc/kernels/internode_ll.cu
++ head -5
+    constexpr int kNumMaxTopK = 16;
+    EP_HOST_ASSERT(kNumMaxTopK + 1 <= num_warp_groups * num_warps_per_group);
+    EP_HOST_ASSERT(num_topk <= kNumMaxTopK);
+template <bool kUseLogFMT, int kHidden, int kNumMaxTopk, int kNumMaxUnrolls>
+        EP_STATIC_ASSERT(kNumMaxTopk <= 32, "Invalid number of topks");
++ TORCH_CUDA_ARCH_LIST=10.0
++ NVSHMEM_DIR=/usr/local/lib/python3.12/dist-packages/nvidia/nvshmem
++ pip install -e . --no-build-isolation
+Obtaining file:///sgl-workspace/DeepEP
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: deep_ep
+  Building editable for deep_ep (pyproject.toml): started
+  Building editable for deep_ep (pyproject.toml): finished with status 'done'
+  Created wheel for deep_ep: filename=deep_ep-1.1.0+814e508-0.editable-cp312-cp312-linux_aarch64.whl size=3655 sha256=778c63abf1a46dd70d007f6d954a60a524ba061088dffc29ece4c4ab79321600
+  Stored in directory: /tmp/pip-ephem-wheel-cache-1y1okr6y/wheels/9c/7d/5d/638119feb16b3ac9969b030a1c80cf21c7d78d604c3b1fdac7
+Successfully built deep_ep
+Installing collected packages: deep_ep
+  Attempting uninstall: deep_ep
+    Found existing installation: deep_ep 1.1.0+814e508
+    Uninstalling deep_ep-1.1.0+814e508:
+      Successfully uninstalled deep_ep-1.1.0+814e508
+Successfully installed deep_ep-1.1.0+814e508
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++ echo '=== Step 3: Verify ==='
+=== Step 3: Verify ===
++ python3 -c 'import cutlass._mlir.dialects.cute; print('\''cutlass._mlir: OK'\'')'
+cutlass._mlir: OK
++ python3 -c 'from flashinfer.cute_dsl.blockscaled_gemm import grouped_gemm_nt_masked; print('\''flashinfer.cute_dsl: OK'\'')'
+flashinfer.cute_dsl: OK
++ python3 -c 'import deep_ep; print('\''deep_ep: OK'\'')'
+deep_ep: OK
++ echo '=== Setup complete ==='
+=== Setup complete ===

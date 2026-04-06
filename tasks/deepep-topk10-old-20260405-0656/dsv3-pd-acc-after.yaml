@@ -1,0 +1,121 @@
+# DeepSeek-V3 PD accuracy -- AFTER deepep topk10 patch (kNumMaxTopK=16)
+name: topk10-dsv3-pd-acc-after
+
+model:
+  path: /home/lsam/lustre/models/deepseek-ai/DeepSeek-V3-0324
+  container: /home/lsam/lustre/projects/qwen3.5/containers/sglang-v0.5.9-cu129-arm64.sqsh
+  precision: "fp8"
+
+setup_script: setup-deepep-and-sglang.sh
+
+dynamo:
+  hash: "9ad38639ef380e7f147cfaac77a71c013224fb98"
+
+resources:
+  gpu_type: "gb200"
+  gpus_per_node: 4
+  prefill_nodes: 2
+  decode_nodes: 2
+  prefill_workers: 1
+  decode_workers: 1
+
+backend:
+  prefill_environment:
+    NO_COLOR: "1"
+    TORCH_DISTRIBUTED_DEFAULT_TIMEOUT: "1800"
+    PYTHONUNBUFFERED: "1"
+    NCCL_MNNVL_ENABLE: "1"
+    NCCL_CUMEM_ENABLE: "1"
+    MC_FORCE_MNNVL: "1"
+    SGLANG_DG_CACHE_DIR: /root/.cache/deep_gemm
+    FLASHINFER_WORKSPACE_BASE: /root/.cache/flashinfer
+    SGLANG_DISAGGREGATION_HEARTBEAT_MAX_FAILURE: "100000"
+    SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT: "100000"
+    SGLANG_DISAGGREGATION_WAITING_TIMEOUT: "100000"
+    SGLANG_MOONCAKE_CUSTOM_MEM_POOL: "True"
+    SGLANG_USE_MESSAGE_QUEUE_BROADCASTER: "0"
+    SGLANG_DISABLE_TP_MEMORY_INBALANCE_CHECK: "1"
+    SGLANG_HEALTH_STARTING_OK: "1"
+    SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION: "0"
+    SGLANG_DISAGG_STAGING_BUFFER: "true"
+
+  decode_environment:
+    NO_COLOR: "1"
+    TORCH_DISTRIBUTED_DEFAULT_TIMEOUT: "1800"
+    PYTHONUNBUFFERED: "1"
+    NCCL_MNNVL_ENABLE: "1"
+    NCCL_CUMEM_ENABLE: "1"
+    MC_FORCE_MNNVL: "1"
+    MC_TE_METRIC: "true"
+    SGLANG_DG_CACHE_DIR: /root/.cache/deep_gemm
+    FLASHINFER_WORKSPACE_BASE: /root/.cache/flashinfer
+    SGLANG_DISAGGREGATION_HEARTBEAT_MAX_FAILURE: "100000"
+    SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT: "100000"
+    SGLANG_DISAGGREGATION_WAITING_TIMEOUT: "100000"
+    SGLANG_DECODE_BOOTSTRAP_TIMEOUT: "1000"
+    SGLANG_HACK_SEQ_BOOTSTRAP_ROOM: "1"
+    SGLANG_MOONCAKE_CUSTOM_MEM_POOL: "True"
+    SGLANG_USE_MESSAGE_QUEUE_BROADCASTER: "0"
+    SGLANG_DISABLE_TP_MEMORY_INBALANCE_CHECK: "1"
+    SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK: "256"
+    SGLANG_HEALTH_CHECK_TIMEOUT: "1800"
+    SGLANG_HEALTH_STARTING_OK: "1"
+    SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION: "0"
+    SGLANG_DISAGG_STAGING_BUFFER: "true"
+
+  sglang_config:
+    prefill:
+      served-model-name: deepseek-ai/DeepSeek-V3-0324
+      model-path: /model/
+      quantization: fp8
+      trust-remote-code: true
+      disaggregation-mode: prefill
+      tensor-parallel-size: 8
+      data-parallel-size: 8
+      expert-parallel-size: 8
+      enable-dp-attention: true
+      disable-radix-cache: true
+      mem-fraction-static: 0.85
+      chunked-prefill-size: 65536
+      load-balance-method: round_robin
+      watchdog-timeout: 1000000
+      disable-cuda-graph: true
+      log-level: info
+      page-size: 64
+      attention-backend: flashinfer
+      moe-runner-backend: flashinfer_trtllm
+
+    decode:
+      served-model-name: deepseek-ai/DeepSeek-V3-0324
+      model-path: /model/
+      trust-remote-code: true
+      quantization: fp8
+      tensor-parallel-size: 8
+      data-parallel-size: 8
+      expert-parallel-size: 8
+      moe-dense-tp-size: 1
+      enable-dp-attention: true
+      enable-dp-lm-head: true
+      prefill-round-robin-balance: true
+      disaggregation-mode: decode
+      disable-radix-cache: true
+      chunked-prefill-size: 4096
+      mem-fraction-static: 0.85
+      max-running-requests: 256
+      cuda-graph-max-bs: 256
+      watchdog-timeout: 1000000
+      decode-log-interval: 1
+      page-size: 64
+      attention-backend: flashinfer
+      moe-runner-backend: deep_gemm
+      moe-a2a-backend: deepep
+      deepep-mode: low_latency
+      ep-dispatch-algorithm: static
+      eplb-algorithm: deepseek
+
+benchmark:
+  type: "gpqa"
+  num_examples: 198
+  max_tokens: 65536
+  repeat: 8
+  num_threads: 128

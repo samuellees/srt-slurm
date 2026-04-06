@@ -1,0 +1,45 @@
++ echo '=== Phase 0: Environment Check ==='
+=== Phase 0: Environment Check ===
++ pip show sglang
++ grep Version
+Version: 0.5.9
++ pip show flashinfer-python
++ grep Version
+Version: 0.6.3
++ pip show flashinfer-cubin
++ grep Version
+Version: 0.6.3
++ nvcc --version
++ tail -1
+Build cuda_12.9.r12.9/compiler.36037853_0
++ python3 -c 'import torch; print(f'\''torch.cuda: {torch.version.cuda}'\'')'
+torch.cuda: 12.9
++ pip show nvidia-cutlass-dsl
++ grep Version
+Version: 4.3.5
++ echo '=== Fix cutlass (remove old nvidia-cutlass shadowing nvidia-cutlass-dsl) ==='
+=== Fix cutlass (remove old nvidia-cutlass shadowing nvidia-cutlass-dsl) ===
++ pip uninstall -y nvidia-cutlass
+WARNING: Skipping nvidia-cutlass as it is not installed.
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++ rm -rf '/root/.local/lib/python3.12/site-packages/cutlass*' '/root/.local/lib/python3.12/site-packages/nvidia_cutlass*'
++ echo '=== Verify cutlass MLIR ==='
+=== Verify cutlass MLIR ===
++ python3 -c 'import cutlass; print(f'\''cutlass: {cutlass.__file__}'\'')'
+cutlass: /usr/local/lib/python3.12/dist-packages/nvidia_cutlass_dsl/python_packages/cutlass/__init__.py
++ python3 -c 'import cutlass._mlir.dialects.cute; print('\''cutlass._mlir.dialects.cute: OK'\'')'
+cutlass._mlir.dialects.cute: OK
++ python3 -c 'from flashinfer.cute_dsl.blockscaled_gemm import grouped_gemm_nt_masked; print('\''flashinfer.cute_dsl: OK'\'')'
+flashinfer.cute_dsl: OK
++ echo '=== Check sglang cutedsl support ==='
+=== Check sglang cutedsl support ===
++ grep -r flashinfer_cutedsl /usr/local/lib/python3.12/dist-packages/sglang/
++ head -20
++ python3 -c 'from sglang.srt.layers.moe.flashinfer_cutedsl_moe import FlashInferCuteDSLMoE; print('\''FlashInferCuteDSLMoE: OK'\'')'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ImportError: cannot import name 'FlashInferCuteDSLMoE' from 'sglang.srt.layers.moe.flashinfer_cutedsl_moe' (/sgl-workspace/sglang/python/sglang/srt/layers/moe/flashinfer_cutedsl_moe.py)
++ echo 'import failed'
+import failed
++ echo '=== Phase 0 Complete ==='
+=== Phase 0 Complete ===
