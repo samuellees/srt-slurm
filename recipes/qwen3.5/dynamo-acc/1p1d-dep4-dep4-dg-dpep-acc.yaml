@@ -2,12 +2,12 @@
 # Prefill: DP4+TP4+EP4, Decode: DP4+TP4+EP4
 # Same as Group 1 but moe-runner-backend=dg (deep_gemm) on decode
 # Concurrency acc: 4~1024
-name: qwen3.5-dynamo-dep4-dep4-dg-dpep-acc
+name: qwen3.5-dynamo-1p1d-dep4-dep4-dg-dpep-acc
 
 
 model:
   path: qwen3.5-397b-fp8
-  container: /home/lsam/lustre/projects/qwen3.5/containers/sglang-v0.5.9-cu129-arm64.sqsh
+  container: dev
   precision: "fp8"
 
 setup_script: setup-deepep-and-sglang.sh
@@ -37,8 +37,8 @@ backend:
     NCCL_MNNVL_ENABLE: "1"
     NCCL_CUMEM_ENABLE: "1"
     MC_FORCE_MNNVL: "1"
-    SGLANG_DG_CACHE_DIR: /root/.cache/deep_gemm
-    FLASHINFER_WORKSPACE_BASE: /root/.cache/flashinfer
+    SGLANG_DG_CACHE_DIR: /configs/deepgemm-cache
+    FLASHINFER_WORKSPACE_BASE: /configs/flashinfer-cache
     SGLANG_DISAGGREGATION_HEARTBEAT_MAX_FAILURE: "100000"
     SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT: "100000"
     SGLANG_DISAGGREGATION_WAITING_TIMEOUT: "100000"
@@ -47,7 +47,7 @@ backend:
     SGLANG_DISABLE_TP_MEMORY_INBALANCE_CHECK: "1"
     SGLANG_HEALTH_STARTING_OK: "1"
     SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION: "0"
-    SGLANG_DISAGG_STAGING_BUFFER: "true"
+    # SGLANG_DISAGG_STAGING_BUFFER: "true"
 
 
   decode_environment:
@@ -58,8 +58,8 @@ backend:
     NCCL_CUMEM_ENABLE: "1"
     MC_FORCE_MNNVL: "1"
     MC_TE_METRIC: "true"
-    SGLANG_DG_CACHE_DIR: /root/.cache/deep_gemm
-    FLASHINFER_WORKSPACE_BASE: /root/.cache/flashinfer
+    SGLANG_DG_CACHE_DIR: /configs/deepgemm-cache
+    FLASHINFER_WORKSPACE_BASE: /configs/flashinfer-cache
     SGLANG_DISAGGREGATION_HEARTBEAT_MAX_FAILURE: "100000"
     SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT: "100000"
     SGLANG_DISAGGREGATION_WAITING_TIMEOUT: "100000"
@@ -72,7 +72,7 @@ backend:
     SGLANG_HEALTH_CHECK_TIMEOUT: "1800"
     SGLANG_HEALTH_STARTING_OK: "1"
     SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION: "0"
-    SGLANG_DISAGG_STAGING_BUFFER: "true"
+    # SGLANG_DISAGG_STAGING_BUFFER: "true"
 
 
   sglang_config:

@@ -1,0 +1,70 @@
+# Qwen3.5 Agg perf -- AFTER deepep topk10 patch (kNumMaxTopK=11, PR #20413)
+name: qwen3.5-agg-dep4-tllmg-nodpep-acc
+
+model:
+  path: qwen3.5-397b-fp8
+  container: dev
+  precision: "fp8"
+
+setup_script: setup-deepep-and-sglang.sh
+
+dynamo:
+  hash: "9ad38639ef380e7f147cfaac77a71c013224fb98"
+
+resources:
+  gpu_type: "gb200"
+  gpus_per_node: 4
+  agg_nodes: 1
+  agg_workers: 1
+
+backend:
+  type: sglang
+
+  aggregated_environment:
+    PYTHONUNBUFFERED: "1"
+    NCCL_MNNVL_ENABLE: "1"
+    NCCL_CUMEM_ENABLE: "1"
+    MC_FORCE_MNNVL: "1"
+    SGLANG_DG_CACHE_DIR: /configs/deepgemm-cache
+    FLASHINFER_WORKSPACE_BASE: /configs/flashinfer-cache
+    SGLANG_DISABLE_TP_MEMORY_INBALANCE_CHECK: "1"
+    # SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK: "1024"
+
+  sglang_config:
+    aggregated:
+      served-model-name: Qwen/Qwen3.5-397B-A17B-FP8
+      model-path: /model/
+      quantization: fp8
+      kv-cache-dtype: fp8_e4m3
+      trust-remote-code: true
+      tensor-parallel-size: 4
+      data-parallel-size: 4
+      expert-parallel-size: 4
+      enable-dp-attention: true
+      enable-dp-lm-head: true
+      moe-dense-tp-size: 1
+      mamba-ssm-dtype: bfloat16
+      attention-backend: trtllm_mha
+      moe-runner-backend: flashinfer_trtllm
+      ep-dispatch-algorithm: static
+      eplb-algorithm: deepseek
+      disable-radix-cache: true
+      max-running-requests: 1024
+      mem-fraction-static: 0.90
+      chunked-prefill-size: 65536
+      # max-prefill-tokens: 4096
+      cuda-graph-max-bs: 1024
+      decode-log-interval: 1
+      stream-interval: 50
+      watchdog-timeout: 1000000
+
+health_check:
+  max_attempts: 360
+  interval_seconds: 10
+
+benchmark:
+  type: "gpqa"
+  num_examples: 198
+  max_tokens: 65536
+  repeat: 8
+  num_threads: 128
