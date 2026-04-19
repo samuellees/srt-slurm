@@ -1,16 +1,12 @@
-# Group 3: DEP4-DEP32 + dg (deep_gemm) + dpep (deepep)
-# Prefill: DP4+TP4+EP4, Decode: DP4+TP4+EP4
-# Same as Group 1 but moe-runner-backend=dg (deep_gemm) on decode
-# Concurrency: 8
-name: qwen3.5-dynamo-dep4-dep32-dg-dpep-cc8
+name: qwen3.5-dynamo-1p1d-dep4-dep4-1side-cutlass-nvfp4
 
 
 model:
-  path: qwen3.5-397b-fp8
+  path: qwen3.5-397b-nvfp4
   container: dev
-  precision: "fp8"
+  precision: "nvfp4"
 
-setup_script: setup-deepep-and-sglang.sh
+setup_script: reinstall-sglang-from-source.sh
 
 
 dynamo:
@@ -21,9 +17,9 @@ dynamo:
 resources:
  gpu_type: "gb200"
  gpus_per_node: 4
- prefill_nodes: 4
- decode_nodes: 8
- prefill_workers: 4
+ prefill_nodes: 1
+ decode_nodes: 1
+ prefill_workers: 1
  decode_workers: 1
 
 
@@ -68,7 +64,6 @@ backend:
     SGLANG_MOONCAKE_CUSTOM_MEM_POOL: "True"
     SGLANG_USE_MESSAGE_QUEUE_BROADCASTER: "0"
     SGLANG_DISABLE_TP_MEMORY_INBALANCE_CHECK: "1"
-    SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK: "256"
     SGLANG_HEALTH_CHECK_TIMEOUT: "1800"
     SGLANG_HEALTH_STARTING_OK: "1"
     SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION: "0"
@@ -77,9 +72,9 @@ backend:
 
   sglang_config:
     prefill:
-      served-model-name: Qwen/Qwen3.5-397B-A17B-FP8
+      served-model-name: nvidia/Qwen3.5-397B-A17B-NVFP4
       model-path: /model/
-      quantization: fp8
+      quantization: modelopt_fp4
       kv-cache-dtype: fp8_e4m3
       trust-remote-code: true
       disaggregation-mode: prefill
@@ -104,14 +99,14 @@ backend:
       moe-runner-backend: flashinfer_trtllm
 
     decode:
-      served-model-name: Qwen/Qwen3.5-397B-A17B-FP8
+      served-model-name: nvidia/Qwen3.5-397B-A17B-NVFP4
       model-path: /model/
       trust-remote-code: true
-      quantization: fp8
+      quantization: modelopt_fp4
       kv-cache-dtype: fp8_e4m3
-      tensor-parallel-size: 32
-      data-parallel-size: 32
-      expert-parallel-size: 32
+      tensor-parallel-size: 4
+      data-parallel-size: 4
+      expert-parallel-size: 4
       moe-dense-tp-size: 1
       enable-dp-attention: true
       enable-dp-lm-head: true
@@ -124,21 +119,18 @@ backend:
       disable-radix-cache: true
 
       chunked-prefill-size: 4096
-      context-length: 4096
       mem-fraction-static: 0.85
-      max-mamba-cache-size: 8
-      max-running-requests: 8
-      cuda-graph-max-bs: 8
+      max-mamba-cache-size: 1024
+      max-running-requests: 1024
+      cuda-graph-max-bs: 1024
       watchdog-timeout: 1000000
       decode-log-interval: 1
 
       page-size: 64
       attention-backend: trtllm_mha
-      moe-runner-backend: deep_gemm
-      moe-a2a-backend: deepep
-      deepep-mode: low_latency
-      ep-dispatch-algorithm: static
-      eplb-algorithm: deepseek
+      moe-runner-backend: flashinfer_cutlass
+      moe-a2a-backend: flashinfer
+      # eplb-algorithm: deepseek
 
 
 benchmark:
@@ -149,4 +141,5 @@ benchmark:
   num_prompts_mult: 10
   num_warmup_mult: 1
   random_range_ratio: 1.0
-  concurrencies: "8"
+  concurrencies: "256"
+  concurrencies: "1x2x4x8x16x32x64x128x256x512x1024"

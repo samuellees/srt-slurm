@@ -225,6 +225,10 @@ class RuntimeContext:
                 expanded_host = os.path.expandvars(host_path)
                 container_mounts[Path(expanded_host).resolve()] = Path(container_path)
 
+        # Add dynamo local_path mount if configured
+        if config.dynamo.local_path:
+            container_mounts[Path(config.dynamo.local_path).resolve()] = Path("/dynamo-src")
+
         # Add extra mounts from config
         if config.extra_mount:
             for mount_spec in config.extra_mount:

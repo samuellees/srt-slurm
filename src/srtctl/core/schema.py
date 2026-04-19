@@ -676,37 +676,40 @@ class ProfilingConfig:
 class DynamoConfig:
     """Dynamo installation configuration.
 
-    Only one of version, hash, or top_of_tree should be specified.
     Defaults to version="0.8.0" (pip install).
 
     Options:
         install: Whether to install dynamo at all (default: True). Set to False
                  if your container already has dynamo pre-installed.
         version: Install specific version from PyPI (e.g., "0.8.0")
-        hash: Clone repo and checkout specific commit hash
+        hash: Clone repo and checkout specific commit hash (used with git clone or local_path)
+        local_path: Use a pre-cloned local repo (host path, auto-mounted into container).
+                    Can be combined with hash to checkout a specific commit.
         top_of_tree: Clone repo at HEAD (latest)
 
-    If top_of_tree or hash is set, version is automatically cleared.
+    If top_of_tree, hash, or local_path is set, version is automatically cleared.
     """
 
     install: bool = True
     version: str | None = "0.8.0"
     hash: str | None = None
+    local_path: str | None = None
     top_of_tree: bool = False
 
     def __post_init__(self) -> None:
-        # Auto-clear version if hash or top_of_tree is set
-        if self.hash is not None or self.top_of_tree:
+        # Auto-clear version if any source option is set
+        if self.hash is not None or self.top_of_tree or self.local_path is not None:
             object.__setattr__(self, "version", None)
 
-        # Validate only one source option is set
-        if self.hash is not None and self.top_of_tree:
-            raise ValueError("Cannot specify both hash and top_of_tree")
+        # local_path + hash is allowed (copy local repo, checkout specific commit)
+        # But top_of_tree conflicts with hash or local_path
+        if self.top_of_tree and (self.hash is not None or self.local_path is not None):
+            raise ValueError("top_of_tree cannot be combined with hash or local_path")
 
     @property
     def needs_source_install(self) -> bool:
-        """Whether this config requires a source install (git clone + maturin)."""
-        return self.hash is not None or self.top_of_tree
+        """Whether this config requires a source install (git clone/copy + maturin)."""
+        return self.hash is not None or self.top_of_tree or self.local_path is not None
 
     def get_install_commands(self) -> str:
         """Get the bash commands to install dynamo."""
@@ -717,7 +720,28 @@ class DynamoConfig:
                 f"echo 'Dynamo {self.version} installed'"
             )
 
-        # Source install (hash or top-of-tree)
+        if self.local_path is not None:
+            # Local path install — copy from mounted path, optionally checkout hash
+            container_src = f"/dynamo-src"
+            git_ref = self.hash or "HEAD (local)"
+            checkout_cmd = f"git checkout {self.hash} && " if self.hash else ""
+            return (
+                f"echo 'Installing dynamo from local path ({git_ref})...' && "
+                "apt-get update -qq && apt-get install -y -qq libclang-dev > /dev/null 2>&1 && "
+                f"cp -a {container_src} /sgl-workspace/dynamo && "
+                "cd /sgl-workspace/dynamo && "
+                f"{checkout_cmd}"
+                "cd lib/bindings/python/ && "
+                'export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=native --cfg tokio_unstable" && '
+                "maturin build -o /tmp && "
+                "pip install /tmp/ai_dynamo_runtime*.whl && "
+                "cd /sgl-workspace/dynamo/ && "
+                "pip install -e . && "
+                "cd /sgl-workspace/sglang/ && "
+                f"echo 'Dynamo installed from local path ({git_ref})'"
+            )
+
+        # Source install (hash or top-of-tree) via git clone
         git_ref = self.hash if self.hash else "HEAD"
         checkout_cmd = f"git checkout {self.hash}" if self.hash else ""
 
